@@ -9,5 +9,34 @@
   "harness_revision": "d1b183641e0034958572fd9d11ea0f424bd7d938",
   "repository": "lean4human/L4H-20261211-013649-9283-PeriodicSwitchingConvergesToUniformLawsOnComponents",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "written-result",
+      "reading": {
+        "en": {
+          "statement": "Fix $N\\ge1$, $L\\ge2$, a nonempty finite list of twists $s_0,\\dots,s_p$ repeated periodically, and an initial probability vector $\\mu_0$ on $X^L$. Each stage either equilibrates the current distribution uniformly on every $s$-sector, or evolves by $e^{\\tau_iM_{s_i}}$ with fixed dwell times $\\tau_i>0$ attached to the positions in the period. Let $\\mu_k$ be the distribution after $k$ stages and $C(y)$ the component of $y$ in the union graph of all listed twists. Then for every $y\\in X^L$, $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$ as $k\\to\\infty$, for equilibration and for every choice of positive dwell times. Thus $\\mu_k$ converges to the mixture of uniform laws on the union-graph components, with weights equal to their initial masses.",
+          "title": "Periodic switching converges to uniform laws on components",
+          "value": "The support statements say only which configurations can be reached. This identifies the long-time law of periodic switching.\n\nEach stage matrix is doubly stochastic with positive diagonal, and its support identification matches c6. Such a product contracts toward the uniform law on each union-graph component, while the mass of every component is conserved. This yields convergence to the stated mixture."
+        },
+        "zh": {
+          "statement": "固定 $N\\ge1$、$L\\ge2$，一个非空有限扭曲列表 $s_0,\\dots,s_p$ 周期重复，以及 $X^L$ 上的初始概率向量 $\\mu_0$。每个阶段或者在每个 $s$-扇区上对当前分布作均匀平衡化，或者按 $e^{\\tau_iM_{s_i}}$ 演化，其中固定的驻留时间 $\\tau_i>0$ 对应周期内各位置。令 $\\mu_k$ 为 $k$ 个阶段后的分布，$C(y)$ 为 $y$ 在所有所列扭曲的并图中的分支。则对每个 $y\\in X^L$，当 $k\\to\\infty$ 时 $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$，对平衡化和任意正驻留时间的选取都成立。即 $\\mu_k$ 收敛到并图各分支上均匀分布的混合，权重为各分支的初始质量。",
+          "title": "周期切换收敛到各分支上的均匀分布",
+          "value": "支撑集结论只说明哪些构型可到达。本结果刻画了周期切换的长时间极限分布。\n\n每个阶段矩阵都是双随机的且对角元为正，其支撑集刻画与 c6 一致。这类乘积在并图的每个分支上向均匀分布收缩，而每个分支的质量守恒，由此得到向所述混合分布的收敛。"
+        }
+      },
+      "source": {
+        "authors": [
+          "Haobo Ma",
+          "Wenlin Zhang"
+        ],
+        "locator": "Manuscript lines 370–373",
+        "path": "README.md",
+        "prior_credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It uses the uniform stationary laws of Dabrowski, Poulain d'Andecy and Ragoucy (Proposition 4.4).",
+        "revision": "f406c58f46f6bffdfe18dcedce1bfec6d5e5ede8",
+        "sha256": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd"
+      },
+      "state": "preparing",
+      "target_digest": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85"
+    }
+  }
 }
