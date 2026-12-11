@@ -24,6 +24,30 @@
           "value": "支撑集结论只说明哪些构型可到达。本结果刻画了周期切换的长时间极限分布。\n\n每个阶段矩阵都是双随机的且对角元为正，其支撑集刻画与 c6 一致。这类乘积在并图的每个分支上向均匀分布收缩，而每个分支的质量守恒，由此得到向所述混合分布的收敛。"
         }
       },
+      "review": {
+        "boundary_cases": "Components of size 1 are fixed points. $L=2$ included.",
+        "correspondence": {
+          "conclusion": "Convergence (entrywise, equivalently in total variation on this finite space) to the mixture of uniform laws on the union-graph components, weighted by initial masses.",
+          "correspondence": "The nonempty list is ℓ : Fin (p+1) → Perm, repeated through k mod (p+1). Equilibration spreads each sector's mass uniformly over it, matching (eq:branch) and DPR Prop 4.4. The dwell version uses a fixed τ_i>0 for each position in the period, as the source specifies. The limit law y ↦ μ0(C(y))/|C(y)| is exactly the mixture of uniform laws on union-graph components, weighted by initial mass. Convergence is entrywise along all stages. On a finite space that is the same as convergence of the distribution, and it covers all L≥2.",
+          "definitions": "A nonempty list of twists $s_0,\\dots,s_p$ repeated periodically. Equilibration stage for twist $s$: each $s$-sector's mass is redistributed uniformly over it (uniform stationary laws, [DPR, Prop. 4.4]). Dwell stage: multiply by $e^{\\tau_i M_{s_i}}$ with fixed $\\tau_i>0$. Union graph: moves of all listed twists. Limit law $\\pi(y)=\\mu_0(C(y))/|C(y)|$, $C(y)$ the union-graph component of $y$.",
+          "hypotheses": "Nonempty finite list; fixed positive dwell time per period position (dwell version); $\\mu_0$ a probability vector.",
+          "reviewer": "site-review-639KBbdpHXZrGAGj8nT1dv4YrJG8MzQe6Lxx1y2jKgQ",
+          "scope": "Original curated target direct-cfe8b1a74de5536184bd5e10 / written-result only. Source classification and authors retained. No formal proof or new authorship is asserted.",
+          "source_statement": "Fix $N\\ge1$, $L\\ge2$, a nonempty finite list of twists $s_0,\\dots,s_p$ repeated periodically, and an initial probability vector $\\mu_0$ on $X^L$. Each stage either equilibrates the current distribution uniformly on every $s$-sector, or evolves by $e^{\\tau_iM_{s_i}}$ with fixed dwell times $\\tau_i>0$ attached to the positions in the period. Let $\\mu_k$ be the distribution after $k$ stages and $C(y)$ the component of $y$ in the union graph of all listed twists. Then for every $y\\in X^L$, $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$ as $k\\to\\infty$, for equilibration and for every choice of positive dwell times. Thus $\\mu_k$ converges to the mixture of uniform laws on the union-graph components, with weights equal to their initial masses."
+        },
+        "dependencies": "Double stochasticity and positive diagonal of stage matrices; support identification (c6); contraction toward the uniform law.",
+        "domains": "$N\\ge1$, $L\\ge2$, list length $p+1\\ge1$, initial probability vector $\\mu_0$ on $X^L$, dwell times $\\tau_i>0$.",
+        "evidence": {
+          "audit_sha256": "1b3ae13425160aa2e3fd73efc679a86aa62161e0a182687840b5d1f01995cadf",
+          "owner_pull_request": 1,
+          "proposal_sha256": "5d0a20359588c9d99ca9f538a96d70b416460cf5f13cce1b109ba9dacaee6a4b"
+        },
+        "nonvacuity": "Any list, e.g. $(f,g)$ of Example (ex:three) with a point-mass $\\mu_0$.",
+        "preparer": "site-publication-f406c58f46f6bffdfe18dcedce1bfec6d5e5ede8",
+        "reviewer": "site-review-639KBbdpHXZrGAGj8nT1dv4YrJG8MzQe6Lxx1y2jKgQ",
+        "source_sha256": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd",
+        "target_digest": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85"
+      },
       "source": {
         "authors": [
           "Haobo Ma",
@@ -35,7 +59,7 @@
         "revision": "f406c58f46f6bffdfe18dcedce1bfec6d5e5ede8",
         "sha256": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd"
       },
-      "state": "preparing",
+      "state": "ready",
       "target_digest": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85"
     }
   }
