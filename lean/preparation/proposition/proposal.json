@@ -1,0 +1,76 @@
+{
+  "clauses": [
+    {
+      "excerpt": "Fix $N\\ge1$, $L\\ge2$, a nonempty finite list of twists $s_0,\\dots,s_p$ repeated periodically, and an initial probability vector $\\mu_0$ on $X^L$. Each stage either equilibrates the current distribution uniformly on every $s$-sector, or evolves by $e^{\\tau_iM_{s_i}}$ with fixed dwell times $\\tau_i>0$ attached to the positions in the period. Let $\\mu_k$ be the distribution after $k$ stages and $C(y)$ the component of $y$ in the union graph of all listed twists. Then for every $y\\in X^L$, $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$ as $k\\to\\infty$, for equilibration and for every choice of positive dwell times. Thus $\\mu_k$ converges to the mixture of uniform laws on the union-graph components, with weights equal to their initial masses.",
+      "id": "curated-target",
+      "lean_fragment": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- Same `s`-sector. -/\ndef SectorRel {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (ssepMove s) x y\n\n/-- Same component of the union graph of the moves of all twists in the list. -/\ndef UnionRel {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ∃ i, ssepMove (ℓ i) u v) x y\n\nopen Classical in\n/-- Equilibration stage for twist `s`: the mass of each `s`-sector is spread uniformly\nover it (stationary laws are uniform on sectors, [DPR, Prop. 4.4]; (eq:branch)). -/\nnoncomputable def equilMatrix {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  Matrix.of fun x y =>\n    if SectorRel s x y then 1 / ({z | SectorRel s x z}.ncard : ℝ) else 0\n\n/-- Markov generator `M_s = ∑_r U_r - L I` (proof of cor:finite), row convention. -/\nnoncomputable def ssepGenerator {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  (∑ r : Fin L, Matrix.of (fun x y => if y = ssepElemMap s r x then (1 : ℝ) else 0)) -\n    (L : ℝ) • (1 : Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ)\n\n/-- Position in the period of stage `k`. -/\ndef periodIndex (p k : ℕ) : Fin (p + 1) := ⟨k % (p + 1), Nat.mod_lt _ (Nat.succ_pos p)⟩\n\n/-- Distribution after `k` stages, repeating the list `ℓ` with equilibration at each stage. -/\nnoncomputable def equilDist {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (equilDist ℓ μ0 k) (equilMatrix (ℓ (periodIndex p k)))\n\n/-- Distribution after `k` stages, repeating the list `ℓ` with the fixed dwell time\n`τ i > 0` at position `i` of the period. -/\nnoncomputable def dwellDist {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (τ : Fin (p + 1) → ℝ) (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (dwellDist ℓ τ μ0 k)\n      (NormedSpace.exp ((τ (periodIndex p k)) • ssepGenerator (ℓ (periodIndex p k))))\n\nopen Classical in\n/-- Mixture of uniform laws on the union-graph components weighted by the initial\nmasses: `y ↦ μ0(C(y)) / |C(y)|`. -/\nnoncomputable def limitLaw {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (μ0 : (Fin L → Fin N) → ℝ) (y : Fin L → Fin N) : ℝ :=\n  (∑ z ∈ Finset.univ.filter (fun z => UnionRel ℓ y z), μ0 z) /\n    ({z | UnionRel ℓ y z}.ncard : ℝ)\n\n/-- Corollary (cor:limit). The nonempty finite list is `ℓ 0, …, ℓ p`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 2 ≤ L → ∀ (p : ℕ) (ℓ : Fin (p + 1) → Perm (Fin N)),\n  ∀ μ0 : (Fin L → Fin N) → ℝ, (∀ y, 0 ≤ μ0 y) → ∑ y, μ0 y = 1 →\n    (∀ y, Filter.Tendsto (fun k => equilDist ℓ μ0 k y) Filter.atTop\n      (nhds (limitLaw ℓ μ0 y))) ∧\n    (∀ τ : Fin (p + 1) → ℝ, (∀ i, 0 < τ i) →\n      ∀ y, Filter.Tendsto (fun k => dwellDist ℓ τ μ0 k y) Filter.atTop\n        (nhds (limitLaw ℓ μ0 y)))\n",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "written-result",
+  "producer_operation": "site-publication-f406c58f46f6bffdfe18dcedce1bfec6d5e5ede8",
+  "reading": {
+    "en": {
+      "contribution": "Each stage matrix is doubly stochastic with positive diagonal, and its support identification matches c6. Such a product contracts toward the uniform law on each union-graph component, while the mass of every component is conserved. This yields convergence to the stated mixture.",
+      "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It uses the uniform stationary laws of Dabrowski, Poulain d'Andecy and Ragoucy (Proposition 4.4).",
+      "motivation": "The support statements say only which configurations can be reached. This identifies the long-time law of periodic switching.",
+      "statement": "Fix $N\\ge1$, $L\\ge2$, a nonempty finite list of twists $s_0,\\dots,s_p$ repeated periodically, and an initial probability vector $\\mu_0$ on $X^L$. Each stage either equilibrates the current distribution uniformly on every $s$-sector, or evolves by $e^{\\tau_iM_{s_i}}$ with fixed dwell times $\\tau_i>0$ attached to the positions in the period. Let $\\mu_k$ be the distribution after $k$ stages and $C(y)$ the component of $y$ in the union graph of all listed twists. Then for every $y\\in X^L$, $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$ as $k\\to\\infty$, for equilibration and for every choice of positive dwell times. Thus $\\mu_k$ converges to the mixture of uniform laws on the union-graph components, with weights equal to their initial masses.",
+      "title": "Periodic switching converges to uniform laws on components"
+    },
+    "zh": {
+      "contribution": "每个阶段矩阵都是双随机的且对角元为正，其支撑集刻画与 c6 一致。这类乘积在并图的每个分支上向均匀分布收缩，而每个分支的质量守恒，由此得到向所述混合分布的收敛。",
+      "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它使用了 Dabrowski、Poulain d'Andecy 与 Ragoucy 的均匀平稳律（命题 4.4）。",
+      "motivation": "支撑集结论只说明哪些构型可到达。本结果刻画了周期切换的长时间极限分布。",
+      "statement": "固定 $N\\ge1$、$L\\ge2$，一个非空有限扭曲列表 $s_0,\\dots,s_p$ 周期重复，以及 $X^L$ 上的初始概率向量 $\\mu_0$。每个阶段或者在每个 $s$-扇区上对当前分布作均匀平衡化，或者按 $e^{\\tau_iM_{s_i}}$ 演化，其中固定的驻留时间 $\\tau_i>0$ 对应周期内各位置。令 $\\mu_k$ 为 $k$ 个阶段后的分布，$C(y)$ 为 $y$ 在所有所列扭曲的并图中的分支。则对每个 $y\\in X^L$，当 $k\\to\\infty$ 时 $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$，对平衡化和任意正驻留时间的选取都成立。即 $\\mu_k$ 收敛到并图各分支上均匀分布的混合，权重为各分支的初始质量。",
+      "title": "周期切换收敛到各分支上的均匀分布"
+    }
+  },
+  "repository": "lean4human/L4H-20261211-013649-9283-PeriodicSwitchingConvergesToUniformLawsOnComponents",
+  "review_scope": {
+    "boundary_cases": "Components of size 1 are fixed points. $L=2$ included.",
+    "correspondence": {
+      "conclusion": "Convergence (entrywise, equivalently in total variation on this finite space) to the mixture of uniform laws on the union-graph components, weighted by initial masses.",
+      "correspondence": "The nonempty list is ℓ : Fin (p+1) → Perm, repeated through k mod (p+1). Equilibration spreads each sector's mass uniformly over it, matching (eq:branch) and DPR Prop 4.4. The dwell version uses a fixed τ_i>0 for each position in the period, as the source specifies. The limit law y ↦ μ0(C(y))/|C(y)| is exactly the mixture of uniform laws on union-graph components, weighted by initial mass. Convergence is entrywise along all stages. On a finite space that is the same as convergence of the distribution, and it covers all L≥2.",
+      "definitions": "A nonempty list of twists $s_0,\\dots,s_p$ repeated periodically. Equilibration stage for twist $s$: each $s$-sector's mass is redistributed uniformly over it (uniform stationary laws, [DPR, Prop. 4.4]). Dwell stage: multiply by $e^{\\tau_i M_{s_i}}$ with fixed $\\tau_i>0$. Union graph: moves of all listed twists. Limit law $\\pi(y)=\\mu_0(C(y))/|C(y)|$, $C(y)$ the union-graph component of $y$.",
+      "hypotheses": "Nonempty finite list; fixed positive dwell time per period position (dwell version); $\\mu_0$ a probability vector.",
+      "reviewer": "site-review-639KBbdpHXZrGAGj8nT1dv4YrJG8MzQe6Lxx1y2jKgQ",
+      "scope": "Original curated target direct-cfe8b1a74de5536184bd5e10 / written-result only. Source classification and authors retained. No formal proof or new authorship is asserted.",
+      "source_statement": "Fix $N\\ge1$, $L\\ge2$, a nonempty finite list of twists $s_0,\\dots,s_p$ repeated periodically, and an initial probability vector $\\mu_0$ on $X^L$. Each stage either equilibrates the current distribution uniformly on every $s$-sector, or evolves by $e^{\\tau_iM_{s_i}}$ with fixed dwell times $\\tau_i>0$ attached to the positions in the period. Let $\\mu_k$ be the distribution after $k$ stages and $C(y)$ the component of $y$ in the union graph of all listed twists. Then for every $y\\in X^L$, $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$ as $k\\to\\infty$, for equilibration and for every choice of positive dwell times. Thus $\\mu_k$ converges to the mixture of uniform laws on the union-graph components, with weights equal to their initial masses."
+    },
+    "dependencies": "Double stochasticity and positive diagonal of stage matrices; support identification (c6); contraction toward the uniform law.",
+    "domains": "$N\\ge1$, $L\\ge2$, list length $p+1\\ge1$, initial probability vector $\\mu_0$ on $X^L$, dwell times $\\tau_i>0$.",
+    "nonvacuity": "Any list, e.g. $(f,g)$ of Example (ex:three) with a point-mass $\\mu_0$.",
+    "preparer": "site-publication-f406c58f46f6bffdfe18dcedce1bfec6d5e5ede8",
+    "reviewer": "site-review-639KBbdpHXZrGAGj8nT1dv4YrJG8MzQe6Lxx1y2jKgQ",
+    "source_sha256": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd",
+    "target_digest": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Haobo Ma",
+      "Wenlin Zhang"
+    ],
+    "locator": "Manuscript lines 370–373",
+    "path": "README.md",
+    "prior_credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It uses the uniform stationary laws of Dabrowski, Poulain d'Andecy and Ragoucy (Proposition 4.4).",
+    "revision": "f406c58f46f6bffdfe18dcedce1bfec6d5e5ede8",
+    "sha256": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd"
+  },
+  "source_digest": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd",
+  "sources": {
+    "README.md": {
+      "sha256": "d8ea588131f2e84c9922f251d9042f4fa1cef01701cc4a42b8d2fffd40fcfffd"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- Same `s`-sector. -/\ndef SectorRel {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (ssepMove s) x y\n\n/-- Same component of the union graph of the moves of all twists in the list. -/\ndef UnionRel {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ∃ i, ssepMove (ℓ i) u v) x y\n\nopen Classical in\n/-- Equilibration stage for twist `s`: the mass of each `s`-sector is spread uniformly\nover it (stationary laws are uniform on sectors, [DPR, Prop. 4.4]; (eq:branch)). -/\nnoncomputable def equilMatrix {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  Matrix.of fun x y =>\n    if SectorRel s x y then 1 / ({z | SectorRel s x z}.ncard : ℝ) else 0\n\n/-- Markov generator `M_s = ∑_r U_r - L I` (proof of cor:finite), row convention. -/\nnoncomputable def ssepGenerator {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  (∑ r : Fin L, Matrix.of (fun x y => if y = ssepElemMap s r x then (1 : ℝ) else 0)) -\n    (L : ℝ) • (1 : Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ)\n\n/-- Position in the period of stage `k`. -/\ndef periodIndex (p k : ℕ) : Fin (p + 1) := ⟨k % (p + 1), Nat.mod_lt _ (Nat.succ_pos p)⟩\n\n/-- Distribution after `k` stages, repeating the list `ℓ` with equilibration at each stage. -/\nnoncomputable def equilDist {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (equilDist ℓ μ0 k) (equilMatrix (ℓ (periodIndex p k)))\n\n/-- Distribution after `k` stages, repeating the list `ℓ` with the fixed dwell time\n`τ i > 0` at position `i` of the period. -/\nnoncomputable def dwellDist {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (τ : Fin (p + 1) → ℝ) (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (dwellDist ℓ τ μ0 k)\n      (NormedSpace.exp ((τ (periodIndex p k)) • ssepGenerator (ℓ (periodIndex p k))))\n\nopen Classical in\n/-- Mixture of uniform laws on the union-graph components weighted by the initial\nmasses: `y ↦ μ0(C(y)) / |C(y)|`. -/\nnoncomputable def limitLaw {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (μ0 : (Fin L → Fin N) → ℝ) (y : Fin L → Fin N) : ℝ :=\n  (∑ z ∈ Finset.univ.filter (fun z => UnionRel ℓ y z), μ0 z) /\n    ({z | UnionRel ℓ y z}.ncard : ℝ)\n\n/-- Corollary (cor:limit). The nonempty finite list is `ℓ 0, …, ℓ p`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 2 ≤ L → ∀ (p : ℕ) (ℓ : Fin (p + 1) → Perm (Fin N)),\n  ∀ μ0 : (Fin L → Fin N) → ℝ, (∀ y, 0 ≤ μ0 y) → ∑ y, μ0 y = 1 →\n    (∀ y, Filter.Tendsto (fun k => equilDist ℓ μ0 k y) Filter.atTop\n      (nhds (limitLaw ℓ μ0 y))) ∧\n    (∀ τ : Fin (p + 1) → ℝ, (∀ i, 0 < τ i) →\n      ∀ y, Filter.Tendsto (fun k => dwellDist ℓ τ μ0 k y) Filter.atTop\n        (nhds (limitLaw ℓ μ0 y)))\n",
+    "state": "preparing",
+    "target_digest": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85"
+  },
+  "target_id": "proposition"
+}
